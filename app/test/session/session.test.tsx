@@ -225,6 +225,30 @@ describe('reviews', () => {
     expect(q(el, 'next')).toBeNull();
   });
 
+  it('a toast goes when the quiz moves on: they never pile up', async () => {
+    const toasts = (el: HTMLElement) => [...el.querySelectorAll('.kk-quiz-toast')].map((t) => t.className);
+    // Answered screen shown: Next drops the toast.
+    const slow = await renderApp('/reviews', { setup: dueReviews([1, 2]), prefs: { enable_lightning_mode: false } });
+    await waitFor(() => q(slow.el, 'submit'), 'question');
+    await answer(slow.el, rightAnswer(slow.el));
+    await waitFor(() => slow.el.querySelector('.kk-quiz-toast.srs-up'), 'SRS toast');
+    await click(q(slow.el, 'next'));
+    await waitFor(() => q(slow.el, 'submit'), 'second question');
+    expect(toasts(slow.el)).toEqual([]);
+    cleanup();
+    // Lightning mode: the toast shows over the next question, and the next answer replaces it.
+    const { el } = await renderApp('/reviews', { setup: dueReviews([1, 2, 10]) });
+    for (let i = 0; i < 4 && !q(el, 'summary'); i++) {
+      await waitFor(() => q(el, 'submit') ?? q(el, 'summary'), 'question');
+      if (q(el, 'summary')) break;
+      const before = q(el, 'session-progress')?.textContent;
+      await answer(el, rightAnswer(el));
+      await waitFor(() => q(el, 'summary') ?? (q(el, 'submit') && q(el, 'session-progress')?.textContent !== before ? true : null)
+        ?? (q(el, 'submit') && toasts(el).length === 0 ? true : null), 'advanced');
+      expect(toasts(el).filter((c) => c.includes('srs-')).length).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('undo (special button 1) puts a wrong answer back', async () => {
     const { el, app } = await renderApp('/reviews', {
       setup: dueReviews([1]),

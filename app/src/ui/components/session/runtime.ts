@@ -176,6 +176,8 @@ export class SessionRuntime {
   private now: number;
   private lastQuestion: Question | null = null;
   private audioPlayed = false;
+  /** Set while lightning mode skips the answered screen: that answer's toasts carry over to the next question. */
+  private keepToastsOnAdvance = false;
   private eventList: SessionEvent[] = [];
   private unsubscribe: () => void;
 
@@ -342,6 +344,7 @@ export class SessionRuntime {
       if (s.answered && s.correct) {
         this.playAnswerAudio(s);
         if (advanceNow) {
+          this.keepToastsOnAdvance = true;
           s.advance();
           continue;
         }
@@ -353,6 +356,7 @@ export class SessionRuntime {
       }
       break;
     }
+    this.keepToastsOnAdvance = false;
   }
 
   /** A new question resets the per-question floating state (`Session.chooseQuestion` & co.). */
@@ -365,6 +369,10 @@ export class SessionRuntime {
     this.floating.ankiShowingAnswer = false;
     this.floating.answerToastPlayed = false;
     if (!s.answered) this.floating.shownAnswer = '';
+    // A toast is about the answer that raised it: moving on drops it, so they never pile up. In
+    // lightning mode the answered screen is skipped, so that answer's toasts show over the next question.
+    if (!this.keepToastsOnAdvance) this.floating.toasts = [];
+    this.keepToastsOnAdvance = false;
   }
 
   private playAnswerAudio(s: Session): void {
@@ -500,6 +508,8 @@ export class SessionRuntime {
         return verdict;
       }
       if (!s.answered) return verdict;
+      // A new answer: the toasts of the one before (still showing in lightning mode) go.
+      this.floating.toasts = [];
       this.floating.answerToastPlayed = false;
       if (verdict.ok) {
         this.afterCorrect(s, q, stageBefore, verdict, subject);
