@@ -9,6 +9,8 @@ import { parseVectorDrawable } from '../../scripts/content/titleImages';
 import { registerTitleImages, TITLE_IMAGE_IDS } from '../../src/content/titleImages';
 import { InfoTitle, SubjectChars, subjectGlyphCount } from '../../src/ui/components/subject/SubjectChars';
 
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
 const roots: { root: Root; el: HTMLElement }[] = [];
 function render(node: ReactNode): { container: HTMLElement; unmount(): void } {
   const el = document.createElement('div');

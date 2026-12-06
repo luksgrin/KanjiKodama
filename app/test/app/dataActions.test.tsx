@@ -106,8 +106,10 @@ describe('Other actions', () => {
 
   it('Reset database: the warning, No keeps everything, Yes starts over and goes to the dashboard', async () => {
     const { el, app, location } = await render('/settings');
-    await app.write((ldb, now) => updateProgress(ldb, 1, { startedAt: now, srsStage: 5, passedAt: now }));
-    await app.db.meta.put({ key: 'starRatings', value: { 1: 4 } });
+    await act(async () => {
+      await app.write((ldb, now) => updateProgress(ldb, 1, { startedAt: now, srsStage: 5, passedAt: now }));
+      await app.db.meta.put({ key: 'starRatings', value: { 1: 4 } });
+    });
     await click($(el, 'reset-database'));
     const d = await waitFor('dialog-reset-database', el);
     expect(d.querySelector('h2')!.textContent).toBe('Reset database?');
@@ -131,7 +133,7 @@ describe('Other actions', () => {
   it('Backup your settings: asks, saves the file format, toasts', async () => {
     const saveText = vi.fn(async () => 'saved' as const);
     const { el, app } = await render('/settings', { files: { saveText } });
-    await app.setPreference('show_legacy', true);
+    await act(() => app.setPreference('show_legacy', true));
     await click($(el, 'backup-settings'));
     const d = await waitFor('dialog-backup-settings', el);
     expect(d.querySelector('h2')!.textContent).toBe('Backup settings?');
@@ -226,7 +228,7 @@ describe('WaniKani import token', () => {
   it('shows the saved token and saves a token WaniKani accepts', async () => {
     http.on('GET', `${WK}/v2/user`, json(200, { object: 'user', data: { id: 'u', username: 'kodama', level: 2, max_level_granted_by_subscription: 60, started_at: '2020-01-01T00:00:00.000000Z', vacation_started_at: null } }));
     const { el, app } = await render('/settings');
-    await app.tokenStore().set('saved token');
+    await act(() => app.tokenStore().set('saved token'));
     await click($(el, 'link-import'));
     await waitFor('dialog-import', el);
     const field = $(el, 'import-token') as HTMLInputElement;
@@ -241,7 +243,7 @@ describe('WaniKani import token', () => {
   it('keeps the old token when WaniKani rejects the new one', async () => {
     http.on('GET', `${WK}/v2/user`, json(401, { error: 'Unauthorized. Nice try.', code: 401 }));
     const { el, app } = await render('/settings');
-    await app.tokenStore().set('old');
+    await act(() => app.tokenStore().set('old'));
     await click($(el, 'link-import'));
     await waitFor('dialog-import', el);
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call($(el, 'import-token'), 'bad');

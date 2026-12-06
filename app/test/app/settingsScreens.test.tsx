@@ -337,8 +337,10 @@ describe('settings screen', () => {
 
   it('resets UI confirmations and tutorials after the question', async () => {
     const { el, app } = await render('/settings');
-    await app.setPreference('ui_confirm_abandon_session', false);
-    await app.setPreference('start_self_study_dismissed', true);
+    await act(async () => {
+      await app.setPreference('ui_confirm_abandon_session', false);
+      await app.setPreference('start_self_study_dismissed', true);
+    });
     await click($(el, 'reset-tutorials'));
     expect(openDialog(el)!.textContent).toContain('This will re-enable all UI confirmations and reinstate all tutorial messages.');
     await click(dialogButton(el, 'Yes'));
